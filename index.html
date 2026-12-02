@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT Smart Farm • RPG Virtual ESP32</title>
+
+  <!-- Google Fonts: Press Start 2P + Chakra Petch (400, 600, 700) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Press+Start+2P&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body id="top">
+  <!-- RPG Top HUD Bar -->
+  <header class="rpg-hud-bar">
+    <div class="hud-container">
+      <!-- Left: Pixel Farmer Avatar + Farm Title -->
+      <div class="hud-profile">
+        <div class="avatar-frame" title="Pixel Farmer">
+          <svg viewBox="0 0 16 16" width="52" height="52" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="4" y="1" width="8" height="2" fill="#facc15" />
+            <rect x="2" y="3" width="12" height="2" fill="#eab308" />
+            <rect x="4" y="3" width="8" height="1" fill="#dc2626" />
+            <rect x="4" y="5" width="8" height="5" fill="#fed7aa" />
+            <rect x="5" y="6" width="2" height="2" fill="#1e293b" />
+            <rect x="9" y="6" width="2" height="2" fill="#1e293b" />
+            <rect x="6" y="8" width="4" height="1" fill="#9a3412" />
+            <rect x="3" y="10" width="10" height="5" fill="#16a34a" />
+            <rect x="5" y="10" width="6" height="5" fill="#2563eb" />
+            <rect x="5" y="10" width="2" height="2" fill="#facc15" />
+            <rect x="9" y="10" width="2" height="2" fill="#facc15" />
+          </svg>
+        </div>
+        <div class="profile-info">
+          <span class="rpg-level-tag">LV.4 RELATIONAL DB</span>
+          <h1 class="farm-title">IoT Smart Farm &amp; Virtual ESP32</h1>
+          <p class="farm-subtitle">ระบบจำลองบอร์ด ESP32 เชื่อมต่อ Supabase BaaS (4 ตาราง)</p>
+        </div>
+      </div>
+
+      <!-- Right: HP/MP Status Bars + Navigation + Sound Toggle -->
+      <div class="hud-right-col">
+        <div class="hud-bars-row">
+          <div class="stat-bar-group">
+            <div class="stat-label">
+              <span>LINK</span>
+              <span id="connStatusText">CONNECTING...</span>
+            </div>
+            <div class="stat-track">
+              <div id="connBarFill" class="stat-fill fill-wait" style="width: 40%;"></div>
+            </div>
+          </div>
+
+          <div class="stat-bar-group">
+            <div class="stat-label">
+              <span>GREENHOUSES</span>
+              <span id="ghCountText">0 แห่ง</span>
+            </div>
+            <div class="stat-track">
+              <div id="ghBarFill" class="stat-fill fill-mp" style="width: 20%;"></div>
+            </div>
+          </div>
+
+          <div class="stat-bar-group">
+            <div class="stat-label">
+              <span>DEVICES</span>
+              <span id="devCountText">0 ตัว</span>
+            </div>
+            <div class="stat-track">
+              <div id="devBarFill" class="stat-fill fill-exp" style="width: 20%;"></div>
+            </div>
+          </div>
+
+          <button id="btnSoundToggle" type="button" class="pixel-btn btn-sound" title="เปิด-ปิดเสียง 8-Bit">
+            🔊 SFX: ON
+          </button>
+        </div>
+
+        <!-- 4 Navigation Buttons -->
+        <nav class="hud-nav" aria-label="เมนูนำทางหลัก">
+          <a href="#top" class="pixel-btn btn-nav nav-sfx">🏠 หน้าแรก</a>
+          <a href="#section-master" class="pixel-btn btn-nav nav-sfx">🏡 โรงเรือน/อุปกรณ์</a>
+          <a href="#section-esp32" class="pixel-btn btn-nav nav-sfx">📟 จำลอง ESP32</a>
+          <a href="#section-logs" class="pixel-btn btn-nav nav-sfx">📊 ตาราง Logs</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- STEP 1: Master Data Tables (Stacked Vertically) -->
+    <section id="section-master" class="rpg-dialog">
+      <div class="dialog-header">
+        <div>
+          <span class="quest-tag">STEP 1 • MASTER DATA TABLES</span>
+          <h2>1. จัดการข้อมูลโรงเรือน (greenhouses) และอุปกรณ์ (devices)</h2>
+        </div>
+        <span class="relation-badge">1 : N (greenhouse_id → FK)</span>
+      </div>
+
+      <div class="stack-col-layout">
+        <!-- Form: Add Greenhouse (Top) -->
+        <form id="greenhouseForm" class="rpg-subbox">
+          <h3>🌱 เพิ่มโรงเรือนใหม่ (greenhouses)</h3>
+
+          <div class="form-grid-balanced">
+            <div class="form-group">
+              <label for="ghName">ชื่อโรงเรือน (greenhouse_name)</label>
+              <input type="text" id="ghName" required placeholder="เช่น โรงเรือนเมล่อน A" />
+            </div>
+
+            <div class="form-group">
+              <label for="ghCrop">ชนิดพืช (crop_type)</label>
+              <input type="text" id="ghCrop" required placeholder="เช่น เมล่อนญี่ปุ่น" />
+            </div>
+
+            <div class="form-group">
+              <label for="ghArea">พื้นที่ ตร.ม. (area_sqm)</label>
+              <input type="number" id="ghArea" step="0.1" min="1" value="100" />
+            </div>
+
+            <div class="form-group">
+              <label for="ghStatus">สถานะ (status)</label>
+              <select id="ghStatus">
+                <option value="กำลังใช้งาน">กำลังใช้งาน</option>
+                <option value="ปิดปรับปรุง">ปิดปรับปรุง</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-submit-row">
+            <button type="submit" class="pixel-btn btn-grass btn-action-wide">
+              💾 บันทึกข้อมูลโรงเรือน (INSERT)
+            </button>
+          </div>
+        </form>
+
+        <!-- Form: Add Device (Bottom) -->
+        <form id="deviceForm" class="rpg-subbox">
+          <h3>🔧 ติดตั้งอุปกรณ์ใหม่ (devices)</h3>
+
+          <div class="form-grid-balanced">
+            <div class="form-group">
+              <label for="devGreenhouseSelect">เลือกโรงเรือน (greenhouse_id FK)</label>
+              <select id="devGreenhouseSelect" required></select>
+            </div>
+
+            <div class="form-group">
+              <label for="devName">ชื่ออุปกรณ์ (device_name)</label>
+              <input type="text" id="devName" required placeholder="เช่น DHT22_01 หรือ LED_GrowLight" />
+            </div>
+
+            <div class="form-group">
+              <label for="devType">ประเภทอุปกรณ์ (device_type)</label>
+              <select id="devType">
+                <option value="sensor">sensor (เซนเซอร์อ่านค่า)</option>
+                <option value="actuator">actuator (อุปกรณ์ควบคุม)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="devGpio">ขา ESP32 (gpio_pin)</label>
+              <input type="text" id="devGpio" required placeholder="เช่น GPIO4, GPIO25" />
+            </div>
+          </div>
+
+          <div class="form-submit-row">
+            <button type="submit" class="pixel-btn btn-wood btn-action-wide">
+              💾 บันทึกอุปกรณ์เข้าโรงเรือน (INSERT)
+            </button>
+          </div>
+
+          <div class="device-list-box">
+            <p class="small-label">อุปกรณ์ที่ลงทะเบียนในระบบ:</p>
+            <div id="deviceChipsContainer" class="chips-wrap"></div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- STEP 2 & STEP 3: ESP32 Telemetry & Actuator Control (Stacked Vertically) -->
+    <div id="section-esp32" class="stack-col-layout">
+      <!-- STEP 2: ESP32 Telemetry (Top) -->
+      <section class="rpg-dialog">
+        <div class="dialog-header">
+          <div>
+            <span class="quest-tag tag-water">STEP 2 • ESP32 TELEMETRY (POST)</span>
+            <h2>2. จำลองบอร์ด ESP32 ส่งค่าเซนเซอร์ (sensor_logs)</h2>
+          </div>
+          <label class="auto-send-toggle">
+            <input type="checkbox" id="autoSendCheck" />
+            <span>Auto-Send ทุก 5 วิ</span>
+          </label>
+        </div>
+
+        <form id="sensorForm">
+          <div class="two-col-balanced">
+            <div class="form-group">
+              <label for="telemetryGhSelect">1) เลือกโรงเรือน</label>
+              <select id="telemetryGhSelect"></select>
+            </div>
+            <div class="form-group">
+              <label for="telemetryDeviceSelect">2) เลือกตัวเซนเซอร์ (device_id)</label>
+              <select id="telemetryDeviceSelect" required></select>
+            </div>
+          </div>
+
+          <div class="two-col-balanced">
+            <div class="slider-box">
+              <div class="slider-label-row">
+                <span>🌡️ อุณหภูมิ (temperature - DHT22)</span>
+                <span id="tempValBadge" class="val-badge badge-hot">28.5 °C</span>
+              </div>
+              <input type="range" id="tempSlider" min="15" max="45" step="0.5" value="28.5" />
+              <div class="slider-scale"><span>15.0 °C</span><span>30.0 °C</span><span>45.0 °C</span></div>
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-label-row">
+                <span>💧 ความชื้น (humidity - DHT22)</span>
+                <span id="humidValBadge" class="val-badge badge-water">65.0 %</span>
+              </div>
+              <input type="range" id="humidSlider" min="20" max="95" step="0.5" value="65" />
+              <div class="slider-scale"><span>20.0 %</span><span>60.0 %</span><span>95.0 %</span></div>
+            </div>
+          </div>
+
+          <div class="two-col-balanced">
+            <div class="slider-box">
+              <div class="slider-label-row">
+                <span>☀️ แสง (ldr_value)</span>
+                <span id="ldrValBadge" class="val-badge badge-gold">2450</span>
+              </div>
+              <input type="range" id="ldrSlider" min="0" max="4095" step="10" value="2450" />
+              <div class="slider-scale"><span>0 (มืด)</span><span>4095 (สว่าง)</span></div>
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-label-row">
+                <span>🎛️ ปรับค่า (vr_value)</span>
+                <span id="vrValBadge" class="val-badge badge-purple">1800</span>
+              </div>
+              <input type="range" id="vrSlider" min="0" max="4095" step="10" value="1800" />
+              <div class="slider-scale"><span>0 (Min)</span><span>4095 (Max)</span></div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" id="btnRandomSensor" class="pixel-btn btn-secondary">
+              🎲 สุ่มค่าเซนเซอร์
+            </button>
+            <button type="submit" class="pixel-btn btn-water grow-btn">
+              📤 ส่งค่าเซนเซอร์เข้า Supabase (INSERT)
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- STEP 3: Actuator Control (Bottom) -->
+      <section class="rpg-dialog">
+        <div class="dialog-header">
+          <div>
+            <span class="quest-tag tag-gold">STEP 3 • ACTUATOR CONTROL (POST)</span>
+            <h2>3. แผงสั่งงานอุปกรณ์ควบคุม (actuator_logs)</h2>
+          </div>
+        </div>
+
+        <form id="actuatorForm">
+          <div class="form-group">
+            <label for="actuatorDeviceSelect">เลือกอุปกรณ์ควบคุม (device_id ประเภท actuator)</label>
+            <select id="actuatorDeviceSelect" required></select>
+          </div>
+
+          <div class="two-col-balanced">
+            <div class="rpg-subbox">
+              <p class="small-label">สถานะการทำงาน (status : 0 = OFF, 1 = ON)</p>
+              <div class="toggle-group">
+                <button type="button" id="btnStateOff" class="pixel-btn btn-danger active-state">
+                  0 • ปิด (OFF)
+                </button>
+                <button type="button" id="btnStateOn" class="pixel-btn btn-secondary">
+                  1 • เปิด (ON)
+                </button>
+              </div>
+            </div>
+
+            <div class="rpg-subbox">
+              <p class="small-label">โหมดการสั่งงาน (control_mode)</p>
+              <div class="radio-row">
+                <label class="radio-item">
+                  <input type="radio" name="controlMode" value="MANUAL" checked />
+                  <span>MANUAL (ผู้ดูแลสั่ง)</span>
+                </label>
+                <label class="radio-item">
+                  <input type="radio" name="controlMode" value="AUTO" />
+                  <span>AUTO (อัตโนมัติ)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="slider-box">
+            <div class="slider-label-row">
+              <span>💡 ความสว่าง PWM (pwm_level : 0-255)</span>
+              <span id="pwmValBadge" class="val-badge badge-gold">0 / 255</span>
+            </div>
+            <input type="range" id="pwmSlider" min="0" max="255" step="1" value="0" />
+            <div class="led-preview-row">
+              <span id="ledBulbIcon" class="led-bulb"></span>
+              <span id="ledPercentText">ความสว่างหลอดไฟจำลอง: 0%</span>
+            </div>
+          </div>
+
+          <div class="form-submit-row">
+            <button type="submit" class="pixel-btn btn-gold btn-action-wide">
+              ⚡ บันทึกคำสั่งควบคุม (INSERT)
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- STEP 4: Database Query & Monitoring -->
+    <section id="section-logs" class="rpg-dialog">
+      <div class="dialog-header">
+        <div>
+          <span class="quest-tag">STEP 4 • DATABASE QUERY &amp; MONITORING (GET)</span>
+          <h2>4. ผลลัพธ์ข้อมูลในฐานข้อมูลล่าสุด (ดึงข้อมูลด้วย .select())</h2>
+        </div>
+        <button id="btnRefreshLogs" type="button" class="pixel-btn btn-secondary">
+          🔄 รีเฟรชข้อมูลล่าสุด (GET)
+        </button>
+      </div>
+
+      <div class="stack-col-layout">
+        <div class="table-panel">
+          <div class="table-title-row">
+            <h3>📊 ตาราง sensor_logs (10 รายการล่าสุด)</h3>
+            <span id="sensorRowCount" class="row-badge">0 rows</span>
+          </div>
+          <div class="table-scroll">
+            <table class="pixel-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>อุปกรณ์ (FK)</th>
+                  <th>Temp</th>
+                  <th>Humid</th>
+                  <th>LDR / VR</th>
+                  <th>เวลาบันทึก</th>
+                </tr>
+              </thead>
+              <tbody id="sensorLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="table-panel">
+          <div class="table-title-row">
+            <h3>⚡ ตาราง actuator_logs (10 รายการล่าสุด)</h3>
+            <span id="actuatorRowCount" class="row-badge">0 rows</span>
+          </div>
+          <div class="table-scroll">
+            <table class="pixel-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>อุปกรณ์ (FK)</th>
+                  <th>สถานะ</th>
+                  <th>PWM</th>
+                  <th>โหมด</th>
+                  <th>เวลาสั่งงาน</th>
+                </tr>
+              </thead>
+              <tbody id="actuatorLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quest Log / System Terminal (REST API & Network Traffic Inspector) -->
+    <section class="quest-terminal">
+      <div class="dialog-header terminal-header">
+        <div>
+          <span class="quest-tag tag-terminal">QUEST LOG • SYSTEM TERMINAL</span>
+          <h2 class="terminal-title">📜 Quest Log / REST API &amp; Network Traffic Inspector</h2>
+          <p class="terminal-desc">
+            บันทึกภารกิจการสื่อสาร HTTP Request (POST / GET) และข้อมูล JSON ระหว่างหน้าเว็บกับ Supabase REST API
+          </p>
+        </div>
+        <button id="btnClearTerminal" type="button" class="pixel-btn btn-secondary">
+          🧹 ล้างประวัติ Log
+        </button>
+      </div>
+      <div id="networkLogBox" class="terminal-output"></div>
+    </section>
+  </main>
+
+  <!-- Supabase JS SDK v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
