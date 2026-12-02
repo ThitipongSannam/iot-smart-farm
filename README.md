@@ -2,7 +2,7 @@
 
 A retro RPG-themed web application that simulates an **ESP32 IoT Smart Farm** connected directly to a **Supabase (PostgreSQL)** backend via REST API. Designed for database design and IoT telemetry testing without requiring physical hardware.
 
-🔗 **Live Demo:** `https://<your-username>.github.io/<your-repo-name>/`
+🔗 **Live Demo:** `https://thitipongsannam.github.io/iot-smart-farm/`
 
 ---
 
